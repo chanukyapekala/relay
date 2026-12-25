@@ -10,6 +10,14 @@ create table public.projects (
   unique (user_id, name)
 );
 
+-- array_to_string is only STABLE; this wrapper is safe for text[] and lets us
+-- use it in a generated column.
+create function public.relay_search_doc(summary text, a text[], b text[])
+returns tsvector language sql immutable parallel safe
+set search_path = ''
+as $$ select to_tsvector('english'::regconfig,
+  summary || ' ' || coalesce(array_to_string(a, ' '), '') || ' ' || coalesce(array_to_string(b, ' '), '')) $$;
+
 create table public.handoffs (
   id             uuid primary key default gen_random_uuid(),
   project_id     uuid not null references public.projects(id) on delete cascade,
@@ -23,9 +31,7 @@ create table public.handoffs (
   git_ref        text,
   created_at     timestamptz not null default now(),
   search         tsvector generated always as (
-                   to_tsvector('english', summary || ' ' ||
-                     array_to_string(next_steps, ' ') || ' ' ||
-                     array_to_string(decisions, ' '))
+                   public.relay_search_doc(summary, next_steps, decisions)
                  ) stored
 );
 create index handoffs_latest_idx on public.handoffs (user_id, project_id, created_at desc);
