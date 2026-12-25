@@ -1,0 +1,6 @@
+# Minimal config; `supabase init` / `supabase link` may add more.
+project_id = "relay"
+
+[functions.mcp]
+# The function does its own auth (personal tokens now, OAuth in M2).
+verify_jwt = false
