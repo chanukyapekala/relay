@@ -20,6 +20,11 @@ export class SupabaseStore implements Store {
   }
 
   async resolveToken(token: string) {
+    // OAuth access tokens from the Supabase Auth OAuth 2.1 server are JWTs.
+    if (token.split(".").length === 3) {
+      const { data, error } = await this.db.auth.getUser(token);
+      return error || !data.user ? null : data.user.id;
+    }
     const hash = await sha256Hex(token);
     const { data, error } = await this.db.from("api_tokens").select("id, user_id").eq("token_hash", hash).maybeSingle();
     if (error || !data) return null;

@@ -73,3 +73,13 @@ test("unknown method/tool", async () => {
   assert.equal((await (await rpc("nope")).json()).error.code, -32601);
   assert.equal((await (await rpc("tools/call", { name: "nope" })).json()).error.code, -32602);
 });
+
+test("serves protected resource metadata and points 401 at it", async () => {
+  const r = await h(new Request("https://x.test/functions/v1/mcp/.well-known/oauth-protected-resource"));
+  assert.equal(r.status, 200);
+  const m = await r.json();
+  assert.equal(m.resource, "https://x.test/functions/v1/mcp");
+  assert.deepEqual(m.authorization_servers, ["https://x.test/auth/v1"]);
+  const u = await rpc("tools/list", undefined, "bad");
+  assert.match(u.headers.get("www-authenticate")!, /functions\/v1\/mcp\/\.well-known\/oauth-protected-resource/);
+});

@@ -233,23 +233,47 @@ async function handleRpc(store: Store, userId: string, msg: RpcMsg) {
 
 const JSON_HEADERS = { "content-type": "application/json" };
 
-function unauthorized(req: Request): Response {
-  const resourceMeta = new URL("/.well-known/oauth-protected-resource", req.url).toString();
+export interface HandlerOptions {
+  // Public base URL of the Supabase project, e.g. https://<ref>.supabase.co
+  publicUrl?: string;
+}
+
+const META_SUFFIX = "/.well-known/oauth-protected-resource";
+
+// The function is served under /functions/v1/mcp; the project root's /.well-known
+// is not ours, so metadata lives under the function path and is advertised via 401.
+function urls(req: Request, opts: HandlerOptions) {
+  const base = (opts.publicUrl ?? new URL(req.url).origin).replace(/\/$/, "");
+  const resource = `${base}/functions/v1/mcp`;
+  return { resource, meta: resource + META_SUFFIX, issuer: `${base}/auth/v1` };
+}
+
+function unauthorized(req: Request, opts: HandlerOptions): Response {
+  const resourceMeta = urls(req, opts).meta;
   return new Response(JSON.stringify({ error: "unauthorized" }), {
     status: 401,
     headers: { ...JSON_HEADERS, "www-authenticate": `Bearer resource_metadata="${resourceMeta}"` },
   });
 }
 
-export function createHandler(store: Store) {
+export function createHandler(store: Store, opts: HandlerOptions = {}) {
   return async (req: Request): Promise<Response> => {
+    if (req.method === "GET" && new URL(req.url).pathname.endsWith(META_SUFFIX)) {
+      const u = urls(req, opts);
+      return new Response(JSON.stringify({
+        resource: u.resource,
+        authorization_servers: [u.issuer],
+        bearer_methods_supported: ["header"],
+        scopes_supported: ["openid", "email", "profile"],
+      }), { headers: { ...JSON_HEADERS, "access-control-allow-origin": "*" } });
+    }
     if (req.method !== "POST") {
       return new Response("Method not allowed", { status: 405, headers: { allow: "POST" } });
     }
     const auth = req.headers.get("authorization") ?? "";
     const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
     const userId = token ? await store.resolveToken(token) : null;
-    if (!userId) return unauthorized(req);
+    if (!userId) return unauthorized(req, opts);
 
     let body: unknown;
     try {

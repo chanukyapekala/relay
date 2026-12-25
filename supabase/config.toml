@@ -4,3 +4,10 @@ project_id = "relay"
 [functions.mcp]
 # The function does its own auth (personal tokens now, OAuth in M2).
 verify_jwt = false
+
+[auth.oauth_server]
+# M2: lets claude.ai register itself (DCR) and sign users in via OAuth 2.1.
+# authorization_url_path is relative to auth.site_url and must serve the consent UI.
+enabled = true
+authorization_url_path = "/oauth/consent"
+allow_dynamic_registration = true
