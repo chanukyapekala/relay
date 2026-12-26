@@ -9,6 +9,8 @@ verify_jwt = false
 # Consent UI is served by GitHub Pages from docs/ (docs/oauth/consent/index.html).
 site_url = "https://chanukyapekala.github.io/relay"
 additional_redirect_urls = ["https://chanukyapekala.github.io/relay/oauth/consent"]
+# Personal instance: existing users only.
+enable_signup = false
 
 [auth.oauth_server]
 # M2: lets claude.ai register itself (DCR) and sign users in via OAuth 2.1.
