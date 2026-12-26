@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/handler.test.ts",
+    "test": "node --test test/handler.test.ts test/hook.test.mjs",
     "token": "node scripts/new-token.mjs"
   }
 }

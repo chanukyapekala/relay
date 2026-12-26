@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "relay": {
+      "type": "http",
+      "url": "${RELAY_URL:-https://xoajemkxsdtobwhkknqa.supabase.co/functions/v1/mcp}",
+      "headers": { "Authorization": "Bearer ${RELAY_TOKEN}" }
+    }
+  }
+}

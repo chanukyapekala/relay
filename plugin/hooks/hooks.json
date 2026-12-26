@@ -1,0 +1,11 @@
+{
+  "description": "Relay: show the latest handoff at session start; save a git snapshot at session end if no handoff was saved.",
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/relay-hook.mjs\" start", "timeout": 10 } ] }
+    ],
+    "SessionEnd": [
+      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/relay-hook.mjs\" end", "timeout": 15 } ] }
+    ]
+  }
+}

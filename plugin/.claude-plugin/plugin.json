@@ -1,0 +1,7 @@
+{
+  "name": "relay",
+  "version": "0.1.0",
+  "description": "Hand off work between Claude Code and claude.ai: MCP server, /handoff and /resume, session hooks.",
+  "author": { "name": "Chanukya Pekala" },
+  "repository": "https://github.com/chanukyapekala/relay"
+}
