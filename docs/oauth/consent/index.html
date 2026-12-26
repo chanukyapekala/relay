@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay · Authorize</title>
+<style>
+  body{font:16px/1.5 system-ui,sans-serif;max-width:28rem;margin:10vh auto;padding:0 1rem;color:#1a1a1a}
+  h1{font-size:1.4rem}.muted{color:#666;font-size:.9rem}
+  input,button{font:inherit;padding:.6rem .8rem;border-radius:.5rem;border:1px solid #ccc;width:100%;box-sizing:border-box;margin:.3rem 0}
+  button{cursor:pointer;background:#1a1a1a;color:#fff;border:0}button.secondary{background:#eee;color:#1a1a1a}
+  code{background:#f3f3f3;padding:.1rem .3rem;border-radius:.3rem}
+  @media (prefers-color-scheme:dark){body{background:#111;color:#eee}button{background:#eee;color:#111}button.secondary{background:#333;color:#eee}code{background:#222}}
+</style>
+</head>
+<body>
+<h1>Relay</h1>
+<div id="app" class="muted">Loading…</div>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// Publishable key: safe to expose; access is enforced by Supabase Auth and RLS.
+const sb = createClient("https://xoajemkxsdtobwhkknqa.supabase.co", "sb_publishable__ta1sl1MgZA_P73diFmmRg_AsqrgTwG");
+const app = document.getElementById("app");
+const id = new URLSearchParams(location.search).get("authorization_id");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fail = (m) => { app.innerHTML = "<p>" + esc(m) + "</p>"; };
+
+async function main() {
+  if (!id) return fail("Missing authorization_id. Start the connection from your Claude app.");
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return showLogin();
+
+  const { data, error } = await sb.auth.oauth.getAuthorizationDetails(id);
+  if (error || !data) return fail("This request is invalid or expired: " + (error?.message ?? "unknown"));
+  if (data.redirect_url) return location.assign(data.redirect_url); // already consented
+
+  const client = data.client?.name || data.client?.client_name || data.client_name || "An app";
+  app.innerHTML =
+    "<p><b>" + esc(client) + "</b> wants to read and save your Relay handoffs.</p>" +
+    "<p class=muted>Signed in as " + esc(session.user.email) + "<br>Scopes: <code>" + esc(data.scope) + "</code></p>" +
+    "<button id=ok>Allow</button><button id=no class=secondary>Deny</button>";
+  const decide = async (approve) => {
+    app.innerHTML = "Redirecting…";
+    const r = approve ? await sb.auth.oauth.approveAuthorization(id) : await sb.auth.oauth.denyAuthorization(id);
+    if (r.error) return fail(r.error.message);
+    location.assign(r.data.redirect_url);
+  };
+  document.getElementById("ok").onclick = () => decide(true);
+  document.getElementById("no").onclick = () => decide(false);
+}
+
+function showLogin() {
+  app.innerHTML =
+    "<p>Sign in to connect Relay.</p>" +
+    "<form id=f><input id=e type=email required placeholder=you@example.com autocomplete=email><button>Email me a sign-in link</button></form>";
+  document.getElementById("f").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const { error } = await sb.auth.signInWithOtp({
+      email: document.getElementById("e").value,
+      options: { emailRedirectTo: location.href, shouldCreateUser: false },
+    });
+    app.innerHTML = error ? "<p>" + esc(error.message) + "</p>" : "<p>Check your email and open the link in this browser.</p>";
+  };
+}
+
+sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_IN") main(); });
+main().catch((e) => fail(String(e)));
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "relay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/handler.test.ts",
+    "token": "node scripts/new-token.mjs"
+  }
+}
