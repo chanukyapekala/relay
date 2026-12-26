@@ -1,0 +1,8 @@
+{
+  "name": "relay",
+  "owner": { "name": "chanukyapekala" },
+  "description": "Hand off work between Claude Code and claude.ai.",
+  "plugins": [
+    { "name": "relay", "source": "./plugin", "description": "Relay MCP server, /handoff and /resume skills, and session hooks." }
+  ]
+}

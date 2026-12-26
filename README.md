@@ -33,3 +33,17 @@ claude.ai support (OAuth) comes in M2.
 ```bash
 npm test   # Node >= 23
 ```
+
+## Claude Code plugin
+
+```
+/plugin install relay --marketplace chanukyapekala/relay
+```
+
+Set `RELAY_TOKEN` (personal token from `npm run token`) in your shell. Optional: `RELAY_PROJECT` to override the project name (default: the repo's folder name).
+
+- `/relay:handoff` saves a handoff, and `/relay:resume` loads the latest one.
+- At session start, the latest handoff for the project is added as context.
+- At session end, if no handoff was saved and there are commits or uncommitted changes, a git snapshot is saved.
+
+For claude.ai, see `templates/claude-ai-project-instructions.md`.
